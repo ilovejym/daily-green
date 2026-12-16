@@ -1,7 +1,7 @@
 name: Daily Green
 on:
   schedule:
-    - cron: '0 * * * *'
+    - cron: '17,47 * * * *'
   workflow_dispatch:
     inputs:
       slot:
@@ -33,9 +33,9 @@ jobs:
             AFTERNOON_T=$(sed -n 's/.*"afternoon":"\([0-9:]*\)".*/\1/p' "$SCHEDULE_FILE")
           }
           draw_schedule() {
-            MH=$((8 + RANDOM % 5))
+            MH=$((8 + RANDOM % 4))
             MM=$((RANDOM % 60))
-            AH=$((14 + RANDOM % 5))
+            AH=$((14 + RANDOM % 4))
             AM=$((RANDOM % 60))
             printf '{"date":"%s","morning":"%02d:%02d","afternoon":"%02d:%02d"}\n' "$TODAY" "$MH" "$MM" "$AH" "$AM" > "$SCHEDULE_FILE"
             git config user.name "ilovejym"
