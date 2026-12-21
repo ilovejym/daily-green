@@ -109,6 +109,26 @@ jobs:
           COUNT=$(grep -cE "^$TODAY .* \((morning|afternoon|catchup)\)$" log.md || true)
           echo "Scheduled runs today so far: $COUNT"
 
+          # Overdue self-healing: if a slot's drawn time passed over
+          # an hour ago and it still has not run today (no marker
+          # line), run it right now instead of waiting for the
+          # 21:00 review. Both slots are checked in turn, so if
+          # both are overdue (e.g. the scheduler was delayed for
+          # hours) both catch up in this same check instead of one
+          # waiting for the next :17/:47 check. Only before 21:00;
+          # the review below is unchanged. Marker checks use plain
+          # grep (BRE) with bare parens, same as the elif below.
+          if [ "$NOW_M" -lt $((21 * 60)) ] && [ "$COUNT" -lt 2 ] && [ "$NOW_M" -ge $((MORNING_M + 60)) ] && ! grep -q "^$TODAY .* (morning)$" log.md; then
+            echo "Morning slot overdue by over 1 hour, running it now"
+            make_commits "morning"
+            COUNT=$((COUNT + 1))
+          fi
+          if [ "$NOW_M" -lt $((21 * 60)) ] && [ "$COUNT" -lt 2 ] && [ "$NOW_M" -ge $((AFTERNOON_M + 60)) ] && ! grep -q "^$TODAY .* (afternoon)$" log.md; then
+            echo "Afternoon slot overdue by over 1 hour, running it now"
+            make_commits "afternoon"
+            COUNT=$((COUNT + 1))
+          fi
+
           SLOT=""
           if [ "$NOW_M" -ge $((21 * 60)) ]; then
             # 21:00 EST review: top up to 2 scheduled runs for the day.
